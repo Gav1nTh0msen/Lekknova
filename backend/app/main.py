@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
-
+from app.api.v1.api import api_router
 from app.db.session import engine, get_db
 
 
@@ -23,6 +23,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.include_router(api_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():
