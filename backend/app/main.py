@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Lekknova API",
-    description=":)",
+    description="Testing API",
     version="0.1.0",
     lifespan=lifespan,
 )

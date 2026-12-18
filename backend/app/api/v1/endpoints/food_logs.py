@@ -6,10 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
 from app.models import FoodItem, User, FoodLog
-from app.schemas.food_log import FoodLogCreate, FoodLogResponse
+from app.schemas.food_log import FoodLogCreate, FoodLogResponse, FoodLogUpdate
 
 router = APIRouter()
-
 
 @router.post("/", response_model=FoodLogResponse, status_code=status.HTTP_201_CREATED)
 async def log_food(
@@ -43,7 +42,7 @@ async def log_food(
 
 
 @router.get("/", response_model=list[FoodLogResponse])
-async def read_food_logs(
+async def read_logs(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[FoodLog]:
@@ -54,3 +53,62 @@ async def read_food_logs(
     )
     result = await db.execute(query)
     return list(result.scalars().all())
+
+
+@router.patch("/{food_log_id}", response_model=FoodLogResponse)
+async def update_log(
+    food_log_id: int,
+    log_in: FoodLogUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FoodLog:
+    result = await db.execute(
+        select(FoodLog).where(FoodLog.id == food_log_id)
+    )
+
+    log = result.scalar_one_or_none()
+    if not log:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Food log not found",
+        )
+    if log.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to edit this log entry",
+        )
+
+    update_data = log_in.model_dump(exclude_unset = True)
+    for field, value in update_data.items():
+        setattr(log, field, value)
+
+    await db.commit()
+    await db.refresh(log)
+    return log
+
+
+@router.delete("/{food_log_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_log(
+    food_log_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    result = await db.execute(
+        select(FoodLog).where(FoodLog.id == food_log_id)
+    )
+
+    log = result.scalar_one_or_none()
+    if not log:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Food log not found",
+        )
+    if log.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to delete this log entry",
+        )
+
+    await db.delete(log)
+    await db.commit()
+
