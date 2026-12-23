@@ -37,3 +37,9 @@ Thumbs.db
 
 # Local notes
 rapid_plan.txt
+
+
+# Expo
+.expo/
+web-build/
+expo-env.d.ts

@@ -23,8 +23,7 @@ app = FastAPI(
 )
 
 origins = [
-    "http://localhost:3000",  # Next.js / Create React App
-    "http://localhost:5173",  # Vite
+    "http://localhost:8081",  # Expo Web
 ]
 
 app.add_middleware(
