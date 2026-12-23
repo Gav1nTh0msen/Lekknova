@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
@@ -34,11 +35,17 @@ async def log_food(
         user_id=current_user.id,
         logged_at=datetime.now(timezone.utc),
     )
-
+    
     db.add(new_foodlog)
+
     await db.commit()
-    await db.refresh(new_foodlog)
-    return new_foodlog
+
+    result = await db.execute(
+        select(FoodLog)
+        .options(selectinload(FoodLog.food_item))
+        .where(FoodLog.id == new_foodlog.id)
+    )
+    return result.scalar_one()
 
 
 @router.get("/", response_model=list[FoodLogResponse])
@@ -48,6 +55,7 @@ async def read_logs(
 ) -> list[FoodLog]:
     query = (
         select(FoodLog)
+        .options(selectinload(FoodLog.food_item))
         .where(FoodLog.user_id == current_user.id)
         .order_by(FoodLog.logged_at.desc())
     )
@@ -83,8 +91,13 @@ async def update_log(
         setattr(log, field, value)
 
     await db.commit()
-    await db.refresh(log)
-    return log
+
+    result = await db.execute(
+        select(FoodLog)
+        .options(selectinload(FoodLog.food_item))
+        .where(FoodLog.id == log.id)
+    )
+    return result.scalar_one()
 
 
 @router.delete("/{food_log_id}", status_code=status.HTTP_204_NO_CONTENT)

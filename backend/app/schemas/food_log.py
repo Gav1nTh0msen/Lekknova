@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
+from app.schemas.food_item import FoodItemResponse 
 
 
 class FoodLogBase(BaseModel):
@@ -23,5 +24,6 @@ class FoodLogResponse(FoodLogBase):
     user_id: int
     food_item_id: int
     logged_at: datetime
+    food_item: FoodItemResponse
 
     model_config = ConfigDict(from_attributes=True)
