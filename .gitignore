@@ -36,8 +36,8 @@ Thumbs.db
 *.log
 
 # Local notes
-rapid_plan.txt
-
+plan.txt
+reminders.txt
 
 # Expo
 .expo/
